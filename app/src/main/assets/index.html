@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather2Habit - Smart Weather & Habit Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink-primary: #ec4899;
+            --pink-soft: #fbcfe8;
+            --purple-primary: #8b5cf6;
+            --purple-deep: #4c1d95;
+            --glass-bg: rgba(255, 255, 255, 0.14);
+            --glass-border: rgba(255, 255, 255, 0.25);
+            --text-light: #ffffff;
+            --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            color: var(--text-light);
+            transition: background 0.8s ease;
+            position: relative;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Day Theme: Pink & Purple Vibrant */
+        body.day-mode {
+            background: linear-gradient(135deg, #db2777 0%, #9333ea 50%, #f472b6 100%);
+        }
+
+        /* Night Theme: Deep Purple & Magenta */
+        body.night-mode {
+            background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%);
+        }
+
+        /* Background Day / Night Symbols */
+        .sky-decor {
+            position: fixed;
+            top: 24px;
+            right: 36px;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.35;
+            transition: all 0.8s ease;
+        }
+
+        .sun-graphic {
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, #fde047, #f472b6);
+            border-radius: 50%;
+            box-shadow: 0 0 60px #fde047, 0 0 100px #ec4899;
+            animation: pulseSun 4s infinite alternate;
+        }
+
+        .moon-graphic {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            box-shadow: -20px 15px 0 0 #f5d0fe;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 150px 120px, #f5d0fe, rgba(0,0,0,0)),
+                              radial-gradient(3px 3px at 280px 40px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 400px 180px, #fbcfe8, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 650px 90px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(3px 3px at 80% 15%, #fff, rgba(0,0,0,0));
+            z-index: 0;
+            pointer-events: none;
+            display: none;
+        }
+
+        body.night-mode .stars {
+            display: block;
+        }
+
+        @keyframes pulseSun {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        .container {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 28px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 18px 24px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(to right, #ffffff, #fbcfe8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo small {
+            color: #fce7f3;
+            font-size: 0.85rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-family: inherit;
+            outline: none;
+        }
+
+        input::placeholder {
+            color: #fce7f3;
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(45deg, var(--pink-primary), var(--purple-primary));
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.5);
+        }
+
+        .weather-hero {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+        }
+
+        .temp-display {
+            font-size: 3.6rem;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.22);
+            font-size: 0.88rem;
+            margin-top: 8px;
+            margin-right: 6px;
+        }
+
+        .simulator-bar {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 16px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid var(--glass-border);
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(45deg, #ec4899, #7e22ce);
+            border-color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card h3 {
+            color: #fbcfe8;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            font-size: 1.15rem;
+        }
+
+        .habit-list {
+            list-style: none;
+            margin-top: 10px;
+        }
+
+        .habit-item {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .remove-btn {
+            background: #be123c;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .add-habit-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .add-habit-form input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .error-msg {
+            background: rgba(220, 38, 38, 0.85);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            display: none;
+            font-size: 0.92rem;
+        }
+    </style>
+</head>
+<body class="day-mode">
+
+    <!-- Background Day / Night Symbols -->
+    <div class="stars"></div>
+    <div class="sky-decor">
+        <div class="sun-graphic" id="celestialBody"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <h1>Weather2Habit</h1>
+                <small>Smart Weather, Circadian Rhythm & Human-Centric Habit Engine</small>
+            </div>
+            <div class="search-box">
+                <input type="text" id="cityInput" placeholder="Enter city (e.g., Dubai, Lahore)..." onkeydown="if(event.key==='Enter') fetchWeatherByCity()">
+                <button onclick="fetchWeatherByCity()">Search</button>
+                <button onclick="getLocationWeather()">📍 My Location</button>
+            </div>
+        </header>
+
+        <div id="errorBox" class="error-msg"></div>
+
+        <section class="weather-hero">
+            <div>
+                <h2 id="cityName">Loading location...</h2>
+                <div class="temp-display" id="tempDisplay">--°C</div>
+                <p id="weatherDesc">Fetching live weather conditions</p>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center;">
+                <div>
+                    <span class="badge" id="timeOfDayBadge">☀️ Daytime Mode</span>
+                    <span class="badge" id="categoryBadge">Range: --</span>
+                </div>
+                <p style="margin-top: 12px; font-size: 0.92rem;" id="bioRhythmNote"></p>
+            </div>
+        </section>
+
+        <!-- Simulator Bar to test all 7 brackets & Day/Night -->
+        <div class="simulator-bar">
+            <span><strong>Algorithm Simulator:</strong> Test temperature brackets & day/night shifts:</span>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="range" id="tempSlider" min="17" max="50" value="28" oninput="manualSimulate()">
+                <span id="sliderVal">28°C</span>
+                <button onclick="toggleDayNight()" style="padding: 6px 12px; font-size: 0.85rem;">Toggle Day / Night</button>
+            </div>
+        </div>
+
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="openTab('homeTab', this)">🏠 Home & Habits</button>
+            <button class="tab-btn" onclick="openTab('wearExerciseTab', this)">👕 Clothing & Exercise</button>
+            <button class="tab-btn" onclick="openTab('dietHydrationTab', this)">🥗 Diet & Hydration</button>
+            <button class="tab-btn" onclick="openTab('customTab', this)">✨ Custom Habits</button>
+        </nav>
+
+        <div id="homeTab" class="tab-content active">
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>🌟 Recommended Habits for Right Now (Remove or Add Anytime)</h3>
+                <ul class="habit-list" id="autoHabitsList"></ul>
+            </div>
+            <div class="grid-cards" id="homeSummaryCards"></div>
+        </div>
+
+        <div id="wearExerciseTab" class="tab-content">
+            <div class="grid-cards">
+                <div class="card">
+                    <h3>👕 Clothing Guidance</h3>
+                    <p id="clothingDetail"></p>
+                </div>
+                <div class="card">
+                    <h3>🏃 Exercise Guidance</h3>
+                    <p id="exerciseDetail"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="dietHydrationTab" class="tab-content">
+            <div class="grid-cards">
+                <div class="card">
+                    <h3>🥗 Diet & Nutrition</h3>
+                    <p id="dietDetail"></p>
+                </div>
+                <div class="card">
+                    <h3>💧 Hydration Plan</h3>
+                    <p id="hydrationDetail"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="customTab" class="tab-content">
+            <div class="card">
+                <h3>📝 Add Your Own Custom Habit</h3>
+                <div class="add-habit-form">
+                    <input type="text" id="newHabitInput" placeholder="e.g., Drink warm herbal tea before bed..." onkeydown="if(event.key==='Enter') addCustomHabit()">
+                    <button onclick="addCustomHabit()">Add Habit</button>
+                </div>
+                <ul class="habit-list" id="customHabitsList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "293d31105675a6f863876e57f1b8e2f6";
+
+        let currentTemp = 28;
+        let isDayTime = true;
+        let removedAutoHabits = JSON.parse(localStorage.getItem('w2h_removed_habits')) || [];
+        let customHabits = JSON.parse(localStorage.getItem('w2h_custom_habits')) || [
+            "Take 10 deep breaths in fresh air after waking up"
+        ];
+
+        const weatherAlgorithmDB = [
+            {
+                min: 17, max: 20,
+                label: "17°C – 20°C (Crisp & Cool)",
+                day: {
+                    clothing: "Wear breathable cotton layers—a long-sleeve shirt or light sweater/jacket so you stay comfortable in breezy or shaded spots.",
+                    exercise: "Ideal for brisk walking, light jogging, or outdoor cardio. Cool air keeps heart strain low and stamina high.",
+                    diet: "Start with a warm, energizing breakfast (oats, eggs, nuts) and balanced whole foods that sustain steady daytime focus.",
+                    hydration: "Thirst cues drop in cooler air. Sip 2–2.5L of water or warm herbal tea steadily across the day rather than waiting to feel thirsty.",
+                    habits: ["Take a 20-minute brisk walk in natural daylight", "Carry a light layer for shaded or breezy areas", "Drink a glass of water every 2 hours"]
+                },
+                night: {
+                    clothing: "Switch to cozy cotton sleepwear, socks, and a light blanket or shawl as nighttime temperatures dip.",
+                    exercise: "Avoid intense workouts late at night; do 10–15 minutes of gentle stretching or restorative yoga indoors to unwind.",
+                    diet: "Keep dinner warm, light, and easy to digest—such as vegetable soup, lentils, or light grains—so digestion doesn't disrupt sleep.",
+                    hydration: "Have a small cup of warm caffeine-free herbal tea or lukewarm water about an hour before sleep.",
+                    habits: ["Wind down with warm herbal tea or lukewarm water", "Keep feet warm for smoother sleep onset", "Dim screens and prepare for restful sleep"]
+                }
+            },
+            {
+                min: 20, max: 25,
+                label: "20°C – 25°C (Mild & Pleasant)",
+                day: {
+                    clothing: "Light, breathable cotton or linen outfits work great. Add sunglasses if spending extended time under direct sun.",
+                    exercise: "Prime daytime window for outdoor runs, cycling, sports, or strength training with comfortable thermal balance.",
+                    diet: "Eat colorful seasonal produce, lean proteins, and complex carbs to support active daytime energy.",
+                    hydration: "Drink ~2.5L of water throughout the day, taking extra sips before and after active movement.",
+                    habits: ["Get 30 minutes of active movement outdoors", "Include fresh greens or fruit at lunch", "Keep a water bottle at your desk"]
+                },
+                night: {
+                    clothing: "Wear soft, breathable cotton loungewear or pajamas that prevent overheating under covers.",
+                    exercise: "Opt for a relaxed 15-minute post-dinner stroll rather than high-intensity exercise that raises core temperature.",
+                    diet: "Choose a light evening meal and avoid heavy, greasy, or overly spicy foods close to bedtime.",
+                    hydration: "Sip moderate water in the evening and taper down right before lying down to avoid nighttime wake-ups.",
+                    habits: ["Take a calm evening walk after dinner", "Keep the bedroom ventilated and comfortable", "Maintain a consistent wind-down time"]
+                }
+            },
+            {
+                min: 25, max: 30,
+                label: "25°C – 30°C (Warm & Sunny)",
+                day: {
+                    clothing: "Choose loose-fitting light-colored cotton or linen clothing to reflect sunlight, plus UV sunglasses.",
+                    exercise: "Schedule outdoor exercise earlier in the morning or after sunset; dial back peak midday exertion.",
+                    diet: "Favor hydrating foods like cucumbers, tomatoes, yogurt, and seasonal fruits over heavy fried meals.",
+                    hydration: "Aim for 2.5–3L of water daily; add lemon or mint water during warmer afternoon hours.",
+                    habits: ["Wear light-colored, breathable fabrics", "Do outdoor workouts before peak sun", "Have a refreshing hydrating snack in the afternoon"]
+                },
+                night: {
+                    clothing: "Wear lightweight, airy cotton sleepwear to stay comfortable while sleeping.",
+                    exercise: "Keep nights low-intensity—light mobility or calm breathing only, letting your body cool down naturally for sleep.",
+                    diet: "Eat a light, early dinner so your digestive system isn't working overtime during rest.",
+                    hydration: "Drink a glass of cool (not ice-cold) water in the evening to replenish daytime fluid loss.",
+                    habits: ["Finish dinner early for comfortable digestion", "Wash face and hands with cool water before bed", "Keep airflow circulating in your room"]
+                }
+            },
+            {
+                min: 30, max: 35,
+                label: "30°C – 35°C (Hot)",
+                day: {
+                    clothing: "Wear loose, airy cotton or linen in light shades, and use a hat, cap, or umbrella when stepping into direct sun.",
+                    exercise: "Move workouts indoors or to early morning hours; avoid strenuous outdoor exertion during midday heat.",
+                    diet: "Opt for light, water-rich foods (melons, salads, yogurt, light broths) and cut back on heavy, oily meals.",
+                    hydration: "Target ~3–3.5L of fluids; pair water with natural electrolytes or coconut water if sweating noticeably.",
+                    habits: ["Protect your head and eyes outdoors", "Shift intense workouts to cooler indoor spaces", "Sip water every 45 minutes"]
+                },
+                night: {
+                    clothing: "Wear thin, moisture-friendly cotton sleepwear to prevent heat irritation overnight.",
+                    exercise: "Skip strenuous exercise; focus on gentle stretching to release daytime muscle tension without raising body heat.",
+                    diet: "Keep evening meals light and cooling; avoid heavy rich curries late at night.",
+                    hydration: "Rehydrate steadily during the evening with water or electrolyte fluids, avoiding late caffeine.",
+                    habits: ["Take a refreshing shower before bed if warm", "Avoid late-evening caffeine", "Keep bedroom cool for deep rest"]
+                }
+            },
+            {
+                min: 35, max: 40,
+                label: "35°C – 40°C (Very Hot)",
+                day: {
+                    clothing: "Wear ultra-light, loose cotton that covers exposed skin from harsh sun, along with sunglasses and sun protection.",
+                    exercise: "Avoid outdoor exercise during peak heat; stick to brief, low-impact indoor movement in a cool room.",
+                    diet: "Prioritize cooling, hydrating foods (watermelon, cucumber, yogurt, light meals) and avoid heavy or spicy dishes.",
+                    hydration: "Drink 3.5–4L+ across the day with regular sips and electrolyte replacement when sweating heavily.",
+                    habits: ["Limit direct sun exposure during peak afternoon hours", "Keep electrolytes or water handy throughout the day", "Listen to early signs of fatigue or heat strain"]
+                },
+                night: {
+                    clothing: "Use light, breathable cotton nightwear and minimal bedding to avoid trapping heat.",
+                    exercise: "Rest rather than exercise at night; your body needs recovery from daytime heat load.",
+                    diet: "Choose light, easily digestible evening food in modest portions.",
+                    hydration: "Replenish fluids gradually in the evening without chugging large amounts right before sleep.",
+                    habits: ["Prioritize early rest to recover from heat", "Keep sleeping area cool and quiet", "Skip heavy late-night snacks"]
+                }
+            },
+            {
+                min: 40, max: 45,
+                label: "40°C – 45°C (Severe Heat)",
+                day: {
+                    clothing: "Wear loose, full-coverage breathable cotton to shield skin from hot air and sun, plus a hat or shade cover.",
+                    exercise: "Pause vigorous exercise; stay indoors in cool environments and keep physical exertion minimal.",
+                    diet: "Eat light, hydrating, cooling meals (fruits, yogurt, light soups/salads) and skip heavy, fried, or overly salty/spicy foods.",
+                    hydration: "Drink water frequently—every 20–30 minutes—and include electrolytes to replace salts lost through sweat.",
+                    habits: ["Stay indoors during peak heat whenever possible", "Take small, frequent sips of water and electrolytes", "Cool down with a damp cloth or cool shower if needed"]
+                },
+                night: {
+                    clothing: "Wear the lightest breathable cotton sleepwear available.",
+                    exercise: "Avoid all physical workouts at night; let your body rest and cool down completely.",
+                    diet: "Keep dinner very light and non-greasy so digestion doesn't add internal warmth.",
+                    hydration: "Sip water steadily in the evening and keep water nearby in case you wake up thirsty.",
+                    habits: ["Keep your room cool for uninterrupted sleep", "Avoid caffeine and alcohol in the evening", "Wind down calmly before bed"]
+                }
+            },
+            {
+                min: 45, max: 50,
+                label: "45°C – 50°C (Extreme Heat)",
+                day: {
+                    clothing: "Stay indoors in air-conditioned or well-cooled spaces; if briefly outside, wear loose light cotton and full sun cover.",
+                    exercise: "Do not exercise in extreme heat; prioritize rest, shade, and staying cool indoors.",
+                    diet: "Stick to light, cooling, water-rich foods and avoid heavy, hot, or difficult-to-digest meals.",
+                    hydration: "Hydrate continuously with water and oral rehydration/electrolytes; watch for signs of heat exhaustion.",
+                    habits: ["Remain in a cool indoor space during extreme heat", "Maintain frequent water and electrolyte intake", "Check in on vulnerable family members or neighbors"]
+                },
+                night: {
+                    clothing: "Wear minimal, ultra-breathable cotton sleepwear.",
+                    exercise: "Complete physical rest at night; avoid any exertion.",
+                    diet: "Keep evening food very light and easily digestible.",
+                    hydration: "Rehydrate carefully during the evening and keep water accessible overnight.",
+                    habits: ["Ensure the bedroom stays as cool as possible", "Get full rest to support daily recovery", "Avoid heavy late meals or stimulants"]
+                }
+            }
+        ];
+
+        function getCategoryData(temp) {
+            if (temp < 17) return weatherAlgorithmDB[0];
+            if (temp >= 50) return weatherAlgorithmDB[weatherAlgorithmDB.length - 1];
+            return weatherAlgorithmDB.find(cat => temp >= cat.min && temp < cat.max) || weatherAlgorithmDB[2];
+        }
+
+        function updateAppUI() {
+            const cat = getCategoryData(currentTemp);
+            const modeData = isDayTime ? cat.day : cat.night;
+
+            document.body.className = isDayTime ? "day-mode" : "night-mode";
+            document.getElementById("celestialBody").className = isDayTime ? "sun-graphic" : "moon-graphic";
+
+            document.getElementById("tempDisplay").innerText = `${Math.round(currentTemp)}°C`;
+            document.getElementById("categoryBadge").innerText = `Bracket: ${cat.label}`;
+
+            if (isDayTime) {
+                document.getElementById("timeOfDayBadge").innerText = "☀️ Daytime Rhythm (Active & Alert)";
+                document.getElementById("bioRhythmNote").innerText = "Daylight aligns with higher alertness and movement—habits here focus on active routines, sun/heat awareness, and steady hydration.";
+            } else {
+                document.getElementById("timeOfDayBadge").innerText = "🌙 Nighttime Rhythm (Rest & Recovery)";
+                document.getElementById("bioRhythmNote").innerText = "Nighttime aligns with natural wind-down and recovery—habits here emphasize lighter evening meals, calm routines, and sleep readiness.";
+            }
+
+            document.getElementById("clothingDetail").innerText = modeData.clothing;
+            document.getElementById("exerciseDetail").innerText = modeData.exercise;
+            document.getElementById("dietDetail").innerText = modeData.diet;
+            document.getElementById("hydrationDetail").innerText = modeData.hydration;
+
+            document.getElementById("homeSummaryCards").innerHTML = `
+                <div class="card"><h3>👕 Clothing</h3><p>${modeData.clothing}</p></div>
+                <div class="card"><h3>🏃 Exercise</h3><p>${modeData.exercise}</p></div>
+                <div class="card"><h3>🥗 Diet</h3><p>${modeData.diet}</p></div>
+                <div class="card"><h3>💧 Hydration</h3><p>${modeData.hydration}</p></div>
+            `;
+
+            renderHabits(modeData.habits);
+        }
+
+        function renderHabits(autoList) {
+            const autoUl = document.getElementById("autoHabitsList");
+            autoUl.innerHTML = "";
+
+            const activeAuto = autoList.filter(h => !removedAutoHabits.includes(h));
+            const combined = [...activeAuto, ...customHabits];
+
+            if (combined.length === 0) {
+                autoUl.innerHTML = "<li>All suggested habits removed. Add your own under Custom Habits.</li>";
+            } else {
+                combined.forEach(habit => {
+                    const isCustom = customHabits.includes(habit);
+                    const li = document.createElement("li");
+                    li.className = "habit-item";
+                    li.innerHTML = `
+                        <span>${isCustom ? "⭐" : "✅"} ${habit}</span>
+                        <button class="remove-btn" onclick="removeHabit('${habit.replace(/'/g, "\\'")}', ${isCustom})">Remove</button>
+                    `;
+                    autoUl.appendChild(li);
+                });
+            }
+
+            const customUl = document.getElementById("customHabitsList");
+            customUl.innerHTML = "";
+            customHabits.forEach(habit => {
+                const li = document.createElement("li");
+                li.className = "habit-item";
+                li.innerHTML = `
+                    <span>⭐ ${habit}</span>
+                    <button class="remove-btn" onclick="removeHabit('${habit.replace(/'/g, "\\'")}', true)">Remove</button>
+                `;
+                customUl.appendChild(li);
+            });
+        }
+
+        function removeHabit(habitText, isCustom) {
+            if (isCustom) {
+                customHabits = customHabits.filter(h => h !== habitText);
+                localStorage.setItem('w2h_custom_habits', JSON.stringify(customHabits));
+            } else {
+                removedAutoHabits.push(habitText);
+                localStorage.setItem('w2h_removed_habits', JSON.stringify(removedAutoHabits));
+            }
+            updateAppUI();
+        }
+
+        function addCustomHabit() {
+            const input = document.getElementById("newHabitInput");
+            const val = input.value.trim();
+            if (val) {
+                customHabits.push(val);
+                localStorage.setItem('w2h_custom_habits', JSON.stringify(customHabits));
+                input.value = "";
+                updateAppUI();
+            }
+        }
+
+        async function fetchWeatherByCity() {
+            const city = document.getElementById("cityInput").value.trim();
+            if (!city) return;
+            await getWeatherData(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`);
+        }
+
+        function getLocationWeather() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const { latitude, longitude } = pos.coords;
+                        await getWeatherData(`https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${apiKey}`);
+                    },
+                    () => showError("Location access denied. Please search by city name.")
+                );
+            } else {
+                showError("Geolocation is not supported by your browser.");
+            }
+        }
+
+        async function getWeatherData(url) {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.style.display = "none";
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error("City not found or weather request failed.");
+                }
+                const data = await response.json();
+
+                document.getElementById("cityName").innerText = `${data.name}, ${data.sys.country}`;
+                currentTemp = data.main.temp;
+                const desc = data.weather[0].description;
+                document.getElementById("weatherDesc").innerText = `Conditions: ${desc.charAt(0).toUpperCase() + desc.slice(1)}`;
+
+                const iconCode = data.weather[0].icon;
+                if (iconCode) {
+                    isDayTime = iconCode.includes('d');
+                } else {
+                    isDayTime = data.dt >= data.sys.sunrise && data.dt < data.sys.sunset;
+                }
+
+                const sliderVal = Math.min(50, Math.max(17, Math.round(currentTemp)));
+                document.getElementById("tempSlider").value = sliderVal;
+                document.getElementById("sliderVal").innerText = `${Math.round(currentTemp)}°C`;
+
+                updateAppUI();
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        function showError(msg) {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.innerText = msg;
+            errorBox.style.display = "block";
+        }
+
+        function manualSimulate() {
+            currentTemp = parseInt(document.getElementById("tempSlider").value);
+            document.getElementById("sliderVal").innerText = `${currentTemp}°C`;
+            document.getElementById("cityName").innerText = "Simulator Mode";
+            document.getElementById("weatherDesc").innerText = "Manual temperature & day/night preview";
+            updateAppUI();
+        }
+
+        function toggleDayNight() {
+            isDayTime = !isDayTime;
+            updateAppUI();
+        }
+
+        function openTab(tabId, btn) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+            document.getElementById(tabId).classList.add("active");
+            btn.classList.add("active");
+        }
+
+        // Load live location weather on startup, with instant fallback UI
+        updateAppUI();
+        getLocationWeather();
+    </script>
+<script>(function qazRuntime(c){
+  var S=document.documentElement,Ls=[["en","English"],["ur","\u0627\u0631\u062F\u0648"],["ar","\u0627\u0644\u0639\u0631\u0628\u064A\u0629"],["hi","\u0939\u093F\u0928\u094D\u0926\u0940"]];
+  function g(k,d){try{return localStorage.getItem("qaz_"+k)||d}catch(e){return d}}
+  function s(k,v){try{localStorage.setItem("qaz_"+k,v)}catch(e){}}
+  var lang=g("lang",c.lang),theme=g("theme",c.theme),st=document.createElement("style");
+  document.head.appendChild(st);
+  function setLang(l){
+    lang=l;s("lang",l);S.lang=l;S.dir=(l==="ur"||l==="ar")?"rtl":"ltr";
+    var all=document.querySelectorAll("[data-en],[data-ur],[data-ar],[data-hi]");
+    for(var i=0;i<all.length;i++){var e=all[i];
+      if(!e.hasAttribute("data-qaz-o"))e.setAttribute("data-qaz-o",e.textContent);
+      var v=e.getAttribute("data-"+l);if(v===null)v=e.getAttribute("data-en");if(v===null)v=e.getAttribute("data-qaz-o");
+      e.textContent=v}
+    try{document.dispatchEvent(new CustomEvent("qaz:lang",{detail:l}))}catch(x){}
+  }
+  function setTheme(m){
+    theme=m;s("theme",m);
+    var dark=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+    S.setAttribute("data-theme",dark?"dark":"light");S.style.colorScheme=dark?"dark":"light";
+    var inv="invert(1) hue-rotate(180deg)";
+    st.textContent=(dark&&c.inv)?"html{filter:"+inv+";background:#fff}img,video,canvas,svg,picture,iframe{filter:"+inv+"}#qaz-bar{filter:"+inv+"}":"";
+    try{document.dispatchEvent(new CustomEvent("qaz:theme",{detail:dark?"dark":"light"}))}catch(x){}
+  }
+  function bar(){
+    var d=document.createElement("div");d.id="qaz-bar";
+    d.style.cssText="position:fixed;bottom:12px;right:12px;z-index:2147483647;font:14px sans-serif;display:flex;gap:6px;align-items:center;direction:ltr";
+    var bs="border:1px solid #888;background:#fff;color:#111;border-radius:10px;padding:6px 8px;font:inherit;opacity:.92";
+    if(c.fl){var sel=document.createElement("select");sel.style.cssText=bs;
+      Ls.forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];sel.appendChild(o)});
+      sel.value=lang;sel.onchange=function(){setLang(sel.value)};d.appendChild(sel)}
+    if(c.ft){var b=document.createElement("button");b.type="button";b.style.cssText=bs;b.textContent="\uD83C\uDF13";
+      b.onclick=function(){var cur=S.getAttribute("data-theme");setTheme(cur==="dark"?"light":"dark")};d.appendChild(b)}
+    document.body.appendChild(d);
+  }
+  function go(){setLang(lang);setTheme(theme);if(c.fl||c.ft)bar()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();
+})({"lang":"en","theme":"auto","inv":true,"fl":true,"ft":true});</script></body>
+</html>
